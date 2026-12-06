@@ -72,7 +72,7 @@ lv_obj_t *scr_settings_create(void)
     slider(a, 36, ui_st.backlight, C_FG, bright_cb);
     lv_obj_t *vt = ui_tag(a, "SPEAKER VOLUME", C_MUTED);
     lv_obj_set_pos(vt, 0, 80);
-    slider(a, 116, ui_st.volume, C_PINK, vol_cb);
+    slider(a, 116, ui_st.volume, C_TEAL, vol_cb);
 
     lv_obj_t *b = ui_card(body, 408, 16, 376, 176);
     ui_tag(b, "CONNECTIVITY", C_MUTED);

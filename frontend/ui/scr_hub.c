@@ -9,7 +9,7 @@ static lv_color_t col_cyan(void)   { return C_CYAN; }
 static lv_color_t col_glow(void)   { return C_GLOW; }
 static lv_color_t col_amber(void)  { return C_AMBER; }
 static lv_color_t col_violet(void) { return C_VIOLET; }
-static lv_color_t col_pink(void)   { return C_PINK; }
+static lv_color_t col_teal(void)   { return C_TEAL; }
 static lv_color_t col_white(void)  { return C_FG; }
 
 static const tile_t TILES[] = {
@@ -18,7 +18,7 @@ static const tile_t TILES[] = {
     { ICON_GUARD,    "GUARD",    SCR_GUARD,    col_cyan   },
     { ICON_JOURNAL,  "JOURNAL",  SCR_JOURNAL,  col_glow   },
     { ICON_CLIMATE,  "CLIMATE",  SCR_CLIMATE,  col_amber  },
-    { ICON_MUSIC,    "MUSIC",    SCR_MUSIC,    col_pink   },
+    { ICON_MUSIC,    "MUSIC",    SCR_MUSIC,    col_teal   },
     { ICON_NAV,      "RETURN",   SCR_NAV,      col_glow   },
     { ICON_CHESS,    "CHESS",    SCR_CHESS,    col_violet },
     { ICON_SETTINGS, "SETTINGS", SCR_SETTINGS, col_white  },

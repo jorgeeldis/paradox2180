@@ -55,7 +55,7 @@ static void build_list(void)
     for (uint8_t i = 0; i < n_tracks; i++) {
         lv_obj_t *b = lv_list_add_button(list, i == cur && m_playing ? LV_SYMBOL_PLAY : LV_SYMBOL_AUDIO, titles[i]);
         lv_obj_set_style_bg_color(b, i == cur ? C_PANEL2 : C_PANEL, 0);
-        lv_obj_set_style_text_color(b, i == cur ? C_PINK : C_FG, 0);
+        lv_obj_set_style_text_color(b, i == cur ? C_TEAL : C_FG, 0);
         lv_obj_set_style_border_color(b, C_LINE, 0);
         lv_obj_t *lbl = lv_obj_get_child(b, 1);
         if (lbl) lv_label_set_long_mode(lbl, LV_LABEL_LONG_CLIP);
@@ -66,7 +66,7 @@ static void build_list(void)
 lv_obj_t *scr_music_create(void)
 {
     lv_obj_t *body;
-    scr = ui_page("MUSIC", C_PINK, &body);
+    scr = ui_page("MUSIC", C_TEAL, &body);
     lv_obj_add_event_cb(scr, deleted_cb, LV_EVENT_DELETE, NULL);
 
     /* "album art": gradient tile with a live equalizer */
@@ -76,18 +76,18 @@ lv_obj_t *scr_music_create(void)
     lv_obj_set_size(art, 250, 250);
     lv_obj_set_style_radius(art, 18, 0);
     lv_obj_set_style_bg_opa(art, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(art, lv_color_hex(0x3A1452), 0);
+    lv_obj_set_style_bg_color(art, lv_color_hex(0x0B3D3A), 0);
     lv_obj_set_style_bg_grad_color(art, lv_color_hex(0x0E3B5C), 0);
     lv_obj_set_style_bg_grad_dir(art, LV_GRAD_DIR_VER, 0);
     lv_obj_remove_flag(art, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_t *ic = ui_icon(art, ICON_MUSIC, 80, C_PINK);
+    lv_obj_t *ic = ui_icon(art, ICON_MUSIC, 80, C_TEAL);
     lv_obj_align(ic, LV_ALIGN_TOP_MID, 0, 30);
     for (int i = 0; i < EQ_BARS; i++) {
         eq[i] = lv_obj_create(art);
         lv_obj_remove_style_all(eq[i]);
         lv_obj_set_size(eq[i], 14, 8);
         lv_obj_set_style_radius(eq[i], 4, 0);
-        lv_obj_set_style_bg_color(eq[i], i % 2 ? C_CYAN : C_PINK, 0);
+        lv_obj_set_style_bg_color(eq[i], i % 2 ? C_CYAN : C_TEAL, 0);
         lv_obj_set_style_bg_opa(eq[i], LV_OPA_COVER, 0);
         lv_obj_align(eq[i], LV_ALIGN_BOTTOM_LEFT, 30 + i * 22, -24);
     }
@@ -100,7 +100,7 @@ lv_obj_t *scr_music_create(void)
     lv_obj_set_pos(vol, 26, 326);
     lv_slider_set_value(vol, ui_st.volume, LV_ANIM_OFF);
     lv_obj_set_style_bg_color(vol, C_PANEL2, 0);
-    lv_obj_set_style_bg_color(vol, C_PINK, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(vol, C_TEAL, LV_PART_INDICATOR);
     lv_obj_set_style_bg_color(vol, C_WHITE, LV_PART_KNOB);
     lv_obj_add_event_cb(vol, vol_cb, LV_EVENT_VALUE_CHANGED, NULL);
 
@@ -116,7 +116,7 @@ lv_obj_t *scr_music_create(void)
     lv_obj_set_size(bar, 490, 8);
     lv_obj_set_pos(bar, 292, 88);
     lv_obj_set_style_bg_color(bar, C_PANEL2, 0);
-    lv_obj_set_style_bg_color(bar, C_PINK, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(bar, C_TEAL, LV_PART_INDICATOR);
     l_pos = ui_label(body, F_SMALL, C_MUTED, "0:00");
     lv_obj_set_pos(l_pos, 292, 102);
     l_dur = ui_label(body, F_SMALL, C_MUTED, "0:00");
@@ -124,7 +124,7 @@ lv_obj_t *scr_music_create(void)
 
     lv_obj_t *bp = round_btn(body, LV_SYMBOL_PREV, 60, C_LINE, prev_cb);
     lv_obj_set_pos(bp, 420, 128);
-    btn_play = round_btn(body, LV_SYMBOL_PLAY, 76, C_PINK, play_cb);
+    btn_play = round_btn(body, LV_SYMBOL_PLAY, 76, C_TEAL, play_cb);
     lv_obj_set_pos(btn_play, 500, 120);
     lv_obj_t *bn = round_btn(body, LV_SYMBOL_NEXT, 60, C_LINE, next_cb);
     lv_obj_set_pos(bn, 596, 128);

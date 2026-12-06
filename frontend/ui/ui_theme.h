@@ -16,7 +16,7 @@
 #define C_AMBER     lv_color_hex(0xFFB347)
 #define C_RED       lv_color_hex(0xFF5A5A)
 #define C_VIOLET    lv_color_hex(0xA37BFF)
-#define C_PINK      lv_color_hex(0xFF7AB8)
+#define C_TEAL      lv_color_hex(0x2EE6C9)   /* music */
 #define C_WHITE     lv_color_hex(0xFFFFFF)
 
 /* button colours (match the illuminated buttons) */
