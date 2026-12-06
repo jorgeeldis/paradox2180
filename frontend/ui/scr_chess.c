@@ -1,0 +1,229 @@
+/* Paradox 2180 - chess: two players on one screen */
+#include "ui_internal.h"
+
+#define SQ 46
+#define BOARD (SQ * 8)
+#define MAX_UNDO 200
+
+static chess_pos_t pos;
+static chess_pos_t undo[MAX_UNDO];
+static uint16_t n_undo;
+static bool started;
+static int sel = -1;
+static int8_t targets[28];
+static int n_targets;
+static uint8_t captured_w, captured_b;   /* pieces each side has taken */
+
+static lv_obj_t *scr, *board, *l_turn, *l_status, *l_capt;
+
+static void deleted_cb(lv_event_t *e)
+{
+    if (lv_event_get_target_obj(e) == scr) scr = board = l_turn = l_status = l_capt = NULL;
+}
+
+static const char *const LETTER = " PNBRQK";
+
+static void draw_cb(lv_event_t *e)
+{
+    lv_layer_t *layer = lv_event_get_layer(e);
+    lv_area_t a;
+    lv_obj_get_coords(board, &a);
+    int king_in_check = -1;
+    chess_status_t st = chess_status(&pos);
+    if (st == CH_CHECK || st == CH_MATE) king_in_check = chess_king_square(&pos, pos.side);
+
+    lv_draw_rect_dsc_t rd;
+    lv_draw_label_dsc_t ld;
+    for (int s = 0; s < 64; s++) {
+        int r = s / 8, c = s % 8;
+        lv_area_t q = { a.x1 + c * SQ, a.y1 + r * SQ, a.x1 + c * SQ + SQ - 1, a.y1 + r * SQ + SQ - 1 };
+        lv_draw_rect_dsc_init(&rd);
+        rd.bg_color = ((r + c) & 1) ? lv_color_hex(0x121A24) : lv_color_hex(0x223142);
+        if (s == pos.last_from || s == pos.last_to) rd.bg_color = lv_color_mix(C_AMBER, rd.bg_color, LV_OPA_30);
+        if (s == sel) rd.bg_color = lv_color_mix(C_CYAN, rd.bg_color, LV_OPA_50);
+        if (s == king_in_check) rd.bg_color = lv_color_mix(C_RED, rd.bg_color, LV_OPA_60);
+        lv_draw_rect(layer, &rd, &q);
+
+        for (int i = 0; i < n_targets; i++) {
+            if (targets[i] != s) continue;
+            lv_draw_rect_dsc_init(&rd);
+            rd.radius = LV_RADIUS_CIRCLE;
+            if (pos.sq[s]) {        /* capture: ring */
+                rd.bg_opa = LV_OPA_TRANSP;
+                rd.border_color = C_GLOW;
+                rd.border_width = 3;
+                lv_area_t ring = { q.x1 + 2, q.y1 + 2, q.x2 - 2, q.y2 - 2 };
+                lv_draw_rect(layer, &rd, &ring);
+            } else {
+                rd.bg_color = C_GLOW;
+                rd.bg_opa = LV_OPA_70;
+                lv_area_t dot = { q.x1 + SQ / 2 - 6, q.y1 + SQ / 2 - 6, q.x1 + SQ / 2 + 6, q.y1 + SQ / 2 + 6 };
+                lv_draw_rect(layer, &rd, &dot);
+            }
+        }
+
+        int8_t pc = pos.sq[s];
+        if (!pc) continue;
+        bool white = pc > 0;
+        lv_draw_rect_dsc_init(&rd);
+        rd.radius = LV_RADIUS_CIRCLE;
+        rd.bg_color = white ? lv_color_hex(0xE8EEF6) : lv_color_hex(0x05080C);
+        rd.border_width = 2;
+        rd.border_color = white ? lv_color_hex(0x9FB3C8) : C_GLOW;
+        lv_area_t disc = { q.x1 + 7, q.y1 + 7, q.x2 - 7, q.y2 - 7 };
+        lv_draw_rect(layer, &rd, &disc);
+
+        char txt[2] = { LETTER[white ? pc : -pc], 0 };
+        lv_draw_label_dsc_init(&ld);
+        ld.text = txt;
+        ld.text_local = 1;
+        ld.font = F_MED;
+        ld.color = white ? lv_color_hex(0x0B1118) : C_GLOW;
+        ld.align = LV_TEXT_ALIGN_CENTER;
+        lv_area_t ta = { q.x1, q.y1 + SQ / 2 - 11, q.x2, q.y1 + SQ / 2 + 11 };
+        lv_draw_label(layer, &ld, &ta);
+    }
+
+    /* coordinates */
+    for (int i = 0; i < 8; i++) {
+        char f[2] = { (char)('a' + i), 0 }, rk[2] = { (char)('8' - i), 0 };
+        lv_draw_label_dsc_init(&ld);
+        ld.font = F_SMALL;
+        ld.color = C_MUTED;
+        ld.text = f;
+        ld.text_local = 1;
+        lv_area_t fa = { a.x1 + i * SQ + SQ - 11, a.y2 - 16, a.x1 + i * SQ + SQ - 1, a.y2 };
+        lv_draw_label(layer, &ld, &fa);
+        ld.text = rk;
+        lv_area_t ra = { a.x1 + 2, a.y1 + i * SQ + 1, a.x1 + 12, a.y1 + i * SQ + 17 };
+        lv_draw_label(layer, &ld, &ra);
+    }
+}
+
+static void refresh(void)
+{
+    if (!scr) return;
+    chess_status_t st = chess_status(&pos);
+    bool white = pos.side > 0;
+    lv_label_set_text(l_turn, white ? "WHITE TO MOVE" : "BLACK TO MOVE");
+    lv_obj_set_style_text_color(l_turn, white ? C_FG : C_GLOW, 0);
+    switch (st) {
+    case CH_CHECK: lv_label_set_text(l_status, "Check!"); lv_obj_set_style_text_color(l_status, C_RED, 0); break;
+    case CH_MATE:
+        lv_label_set_text_fmt(l_status, "Checkmate\n%s wins", white ? "Black" : "White");
+        lv_obj_set_style_text_color(l_status, C_AMBER, 0);
+        lv_label_set_text(l_turn, "GAME OVER");
+        break;
+    case CH_STALEMATE:
+        lv_label_set_text(l_status, "Stalemate\nIt's a draw");
+        lv_obj_set_style_text_color(l_status, C_AMBER, 0);
+        lv_label_set_text(l_turn, "GAME OVER");
+        break;
+    default: lv_label_set_text(l_status, "Tap a piece, then\nwhere it should go"); lv_obj_set_style_text_color(l_status, C_MUTED, 0);
+    }
+    lv_label_set_text_fmt(l_capt, "White took %u  /  Black took %u", captured_w, captured_b);
+    lv_obj_invalidate(board);
+}
+
+static void board_cb(lv_event_t *e)
+{
+    (void)e;
+    lv_point_t pt;
+    lv_indev_get_point(lv_indev_active(), &pt);
+    lv_area_t a;
+    lv_obj_get_coords(board, &a);
+    int c = (pt.x - a.x1) / SQ, r = (pt.y - a.y1) / SQ;
+    if (c < 0 || c > 7 || r < 0 || r > 7) return;
+    int s = r * 8 + c;
+
+    if (sel >= 0) {
+        for (int i = 0; i < n_targets; i++) {
+            if (targets[i] != s) continue;
+            if (n_undo < MAX_UNDO) undo[n_undo++] = pos;
+            bool capture = pos.sq[s] != 0 || (s == pos.ep && (pos.sq[sel] == CH_P || pos.sq[sel] == -CH_P));
+            if (capture) { if (pos.side > 0) captured_w++; else captured_b++; }
+            chess_move(&pos, sel, s);
+            sel = -1;
+            n_targets = 0;
+            refresh();
+            return;
+        }
+    }
+    if (pos.sq[s] && (pos.sq[s] > 0) == (pos.side > 0)) {
+        sel = s;
+        n_targets = chess_legal_targets(&pos, s, targets);
+    } else {
+        sel = -1;
+        n_targets = 0;
+    }
+    refresh();
+}
+
+static void new_cb(lv_event_t *e)
+{
+    (void)e;
+    chess_reset(&pos);
+    n_undo = 0;
+    captured_w = captured_b = 0;
+    sel = -1;
+    n_targets = 0;
+    refresh();
+}
+
+static void undo_cb(lv_event_t *e)
+{
+    (void)e;
+    if (!n_undo) return;
+    chess_pos_t prev = undo[--n_undo];
+    int moved = 0, now = 0;
+    for (int s = 0; s < 64; s++) { if (prev.sq[s]) moved++; if (pos.sq[s]) now++; }
+    if (moved > now) { if (prev.side > 0) captured_w--; else captured_b--; }
+    pos = prev;
+    sel = -1;
+    n_targets = 0;
+    refresh();
+}
+
+lv_obj_t *scr_chess_create(void)
+{
+    if (!started) { chess_reset(&pos); started = true; }
+    lv_obj_t *body;
+    scr = ui_page("CHESS", C_VIOLET, &body);
+    lv_obj_add_event_cb(scr, deleted_cb, LV_EVENT_DELETE, NULL);
+
+    board = lv_obj_create(body);
+    lv_obj_remove_style_all(board);
+    lv_obj_set_pos(board, 16, 10);
+    lv_obj_set_size(board, BOARD, BOARD);
+    lv_obj_set_style_outline_width(board, 2, 0);
+    lv_obj_set_style_outline_color(board, C_VIOLET, 0);
+    lv_obj_set_style_outline_pad(board, 3, 0);
+    lv_obj_add_flag(board, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(board, draw_cb, LV_EVENT_DRAW_MAIN, NULL);
+    lv_obj_add_event_cb(board, board_cb, LV_EVENT_CLICKED, NULL);
+
+    lv_obj_t *p = ui_card(body, 404, 10, 380, BOARD);
+    ui_tag(p, "TWO PLAYERS", C_MUTED);
+    l_turn = ui_label(p, F_TITLE, C_FG, "");
+    lv_obj_set_style_text_letter_space(l_turn, 2, 0);
+    lv_obj_set_pos(l_turn, 0, 30);
+    l_status = ui_label(p, F_MED, C_MUTED, "");
+    lv_obj_set_pos(l_status, 0, 76);
+    l_capt = ui_label(p, F_SMALL, C_MUTED, "");
+    lv_obj_set_pos(l_capt, 0, 150);
+    lv_obj_t *hint = ui_label(p, F_SMALL, C_MUTED,
+                              "Downtime between missions.\nPass Paradox to your friend after each move.");
+    lv_obj_set_pos(hint, 0, 182);
+
+    lv_obj_t *bu = ui_button(p, LV_SYMBOL_LEFT "  UNDO", C_LINE, 166, 56);
+    lv_obj_align(bu, LV_ALIGN_BOTTOM_LEFT, 0, 0);
+    lv_obj_add_event_cb(bu, undo_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *bn = ui_button(p, LV_SYMBOL_REFRESH "  NEW GAME", C_VIOLET, 166, 56);
+    lv_obj_align(bn, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
+    lv_obj_add_event_cb(bn, new_cb, LV_EVENT_CLICKED, NULL);
+
+    sel = -1;
+    n_targets = 0;
+    refresh();
+    return scr;
+}

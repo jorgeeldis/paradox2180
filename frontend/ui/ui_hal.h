@@ -1,0 +1,64 @@
+/**
+ * Paradox 2180 - what the UI asks the hardware / backend to do.
+ *
+ * The UI only calls these functions; it never touches pins directly.
+ * The firmware implements them in backend/ (flashlight PWM, LEDs, speaker...),
+ * and the PC simulator implements them in frontend/sim/sim_hal.c.
+ */
+#ifndef PARADOX_UI_HAL_H
+#define PARADOX_UI_HAL_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef enum { UI_FLASH_STEADY = 0, UI_FLASH_STROBE, UI_FLASH_SOS } ui_flash_mode_t;
+
+typedef enum {
+    UI_LED_OK = 0,     /* idle colours          */
+    UI_LED_LISTEN,     /* voice: listening      */
+    UI_LED_HAZARD,     /* hazard detected       */
+    UI_LED_WARN,       /* climate warning       */
+    UI_LED_DANGER,     /* climate danger        */
+    UI_LED_ARMED,      /* anti-theft armed      */
+    UI_LED_ALARM,      /* anti-theft alarm      */
+    UI_LED_SOS,        /* fall SOS              */
+} ui_led_state_t;
+
+typedef enum { UI_MUSIC_PLAY = 0, UI_MUSIC_PAUSE, UI_MUSIC_NEXT, UI_MUSIC_PREV, UI_MUSIC_SELECT } ui_music_cmd_t;
+
+/* light and indicators */
+void ui_hal_flash_set(uint8_t percent);           /* 0 = off */
+void ui_hal_flash_mode(ui_flash_mode_t mode);
+void ui_hal_flash_auto(bool enabled);             /* turn on by itself in darkness */
+void ui_hal_leds(ui_led_state_t state);
+void ui_hal_backlight(uint8_t percent);
+
+/* sound */
+void ui_hal_volume(uint8_t percent);
+void ui_hal_alarm(bool on);                       /* anti-theft siren */
+
+/* camera and AI */
+void ui_hal_take_photo(void);
+void ui_hal_scan(bool running);                   /* start / stop the vision model */
+void ui_hal_voice_start(void);                    /* push-to-talk: listen for one command */
+
+/* safety */
+void ui_hal_guard_arm(bool armed);
+void ui_hal_sos_send(bool active);                /* true: flash SOS + alert phone, false: cancel */
+
+/* journal, navigation, music, link */
+void ui_hal_voice_memo(bool recording);
+void ui_hal_journal_saved(const char *text, bool voice, uint16_t seconds);
+void ui_hal_nav_record(bool recording);
+void ui_hal_music(ui_music_cmd_t cmd, uint8_t index);
+void ui_hal_radio(bool wifi, bool bt);
+void ui_hal_sync(void);
+
+#ifdef __cplusplus
+}
+#endif
+#endif
