@@ -189,15 +189,15 @@ void scr_nav_refresh(void)
     if (!scr) return;
     float d = dist_home();
     lv_label_set_text_fmt(l_steps, "%u", (unsigned)steps);
-    lv_label_set_text_fmt(l_dist, "%.0f m", (double)d);
+    lv_label_set_text_fmt(l_dist, "%d m", (int)(d + 0.5f));  /* no %f: newlib-nano */
     lv_label_set_text_fmt(l_floor, "%+d", floors);
     static const char *const CARD[] = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
     int idx = (int)((heading + 22.5f) / 45.0f) & 7;
-    lv_label_set_text_fmt(l_head, "%s %.0f°", CARD[idx], (double)heading);
+    lv_label_set_text_fmt(l_head, "%s %d°", CARD[idx], (int)(heading + 0.5f) % 360);
 
     if (guiding) {
         if (d < 3) lv_label_set_text(l_back, "You're back at\nthe start!");
-        else lv_label_set_text_fmt(l_back, "Follow the arrow\n%.0f m to go%s", (double)d,
+        else lv_label_set_text_fmt(l_back, "Follow the arrow\n%d m to go%s", (int)(d + 0.5f),
                                    floors ? (floors > 0 ? "\nGo DOWN" : "\nGo UP") : "");
         lv_obj_set_style_text_color(l_back, C_AMBER, 0);
         lv_obj_set_pos(l_back, 116, 150);

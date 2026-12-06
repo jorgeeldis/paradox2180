@@ -45,8 +45,15 @@ endif()
 find_package(SDL2 QUIET)
 if(SDL2_FOUND)
     target_compile_definitions(lvgl PUBLIC PARADOX_SIM_SDL=1)
-    target_include_directories(lvgl PUBLIC ${SDL2_INCLUDE_DIRS})
-    target_link_libraries(lvgl PUBLIC ${SDL2_LIBRARIES})
+    # Link SDL2 itself only. SDL2main is not wanted: sim/main.c has its own
+    # main() (SDL_MAIN_HANDLED), and MSYS2's SDL2_LIBRARIES pulls SDL2main in.
+    if(TARGET SDL2::SDL2)
+        target_link_libraries(lvgl PUBLIC SDL2::SDL2)
+    else()
+        target_include_directories(lvgl PUBLIC ${SDL2_INCLUDE_DIRS})
+        list(REMOVE_ITEM SDL2_LIBRARIES SDL2::SDL2main SDL2main -lSDL2main -mwindows)
+        target_link_libraries(lvgl PUBLIC ${SDL2_LIBRARIES})
+    endif()
 
     add_executable(paradox_sim sim/main.c ${UI_SOURCES} ${SIM_COMMON})
     target_link_libraries(paradox_sim PRIVATE lvgl ${MATH_LIB})
