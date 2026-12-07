@@ -23,6 +23,16 @@
 #define SBUS_RATE_HZ        100000UL
 #define SBUS_TIMEOUT_MS     5U
 
+/* ---- calibration -------------------------------------------------------- */
+/* The SHT40 sits on the kit PCB next to the MCU, so it reads the board's
+ * temperature, not the room's. Measured against a room thermometer after
+ * warm-up: the sensor reads 7.0 C high. Humidity is then corrected from the
+ * same offset (the water content of the air does not change, only the
+ * temperature it is measured at). */
+#ifndef P2180_TEMP_OFFSET_C
+#define P2180_TEMP_OFFSET_C (-7.0f)
+#endif
+
 #define ENV_TASK_STACK      (configMINIMAL_STACK_SIZE * 2)
 #define ENV_TASK_PRIO       (tskIDLE_PRIORITY + 1)
 #define ENV_PERIOD_MS       1000U
@@ -232,6 +242,30 @@ static bool dps368_read(float *press_hpa)
 }
 
 /* ========================================================================= */
+/* Calibration                                                               */
+/* ========================================================================= */
+/* e^x for |x| < ~3 without libm: halve 4 times, 6-term series, square back. */
+static float exp_small(float x)
+{
+    float y = x / 16.0f;
+    float r = 1.0f + y * (1.0f + y / 2.0f * (1.0f + y / 3.0f * (1.0f + y / 4.0f * (1.0f + y / 5.0f))));
+    for (int i = 0; i < 4; i++) r *= r;
+    return r;
+}
+
+/* Magnus formula exponent: saturation vapour pressure is 6.112 hPa * e^m(T). */
+static float magnus(float t) { return 17.62f * t / (243.12f + t); }
+
+static void calibrate(float t_board, float rh_board, float *t_room, float *rh_room)
+{
+    float t = t_board + P2180_TEMP_OFFSET_C;
+    /* same vapour pressure, lower temperature: RH_room = RH_board * es(Tb) / es(Tr) */
+    float rh = rh_board * exp_small(magnus(t_board) - magnus(t));
+    *t_room  = t;
+    *rh_room = (rh < 0.0f) ? 0.0f : ((rh > 100.0f) ? 100.0f : rh);
+}
+
+/* ========================================================================= */
 /* Task and GUI access                                                       */
 /* ========================================================================= */
 static p2180_env_t s_last;
@@ -250,7 +284,7 @@ static void env_task(void *arg)
     for (;;) {
         p2180_env_t s = s_last;
         float t, h, p;
-        if (sht40_read(&t, &h)) { s.temp_c = t; s.hum_pct = h; s.has_th = true; }
+        if (sht40_read(&t, &h)) { calibrate(t, h, &s.temp_c, &s.hum_pct); s.has_th = true; }
         if (!dps_ok) dps_ok = ((n % 10U) == 0U) && dps368_init();     /* retry every ~10 s */
         if (dps_ok && dps368_read(&p)) { s.press_hpa = p; s.has_p = true; }
 

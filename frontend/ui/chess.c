@@ -183,3 +183,11 @@ chess_status_t chess_status(const chess_pos_t *p)
         if (p->sq[s] && SGN(p->sq[s]) == p->side && chess_legal_targets(p, s, t)) return check ? CH_CHECK : CH_PLAYING;
     return check ? CH_MATE : CH_STALEMATE;
 }
+
+void chess_apply(chess_pos_t *p, int from, int to) { apply(p, from, to); }
+
+bool chess_in_check(const chess_pos_t *p)
+{
+    int k = chess_king_square(p, p->side);
+    return k >= 0 && attacked(p, k, (int8_t)-p->side);
+}

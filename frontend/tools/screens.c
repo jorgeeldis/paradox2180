@@ -157,6 +157,13 @@ int main(int argc, char **argv)
         }
     }
     run(300);                            shot("18_chess");
+    /* new game against the AI (normal): play e4 and let Paradox answer */
+    tap(686, 423);                       /* NEW GAME */
+    tap(593, 349); tap(593, 349);        /* MODE -> VS AI (NORMAL) */
+    tap(16 + 4 * 46 + 23, UI_BODY_Y + 10 + 6 * 46 + 23);   /* e2 */
+    tap(16 + 4 * 46 + 23, UI_BODY_Y + 10 + 4 * 46 + 23);   /* e4 */
+    run(40);                             shot("18b_chess_ai_thinking");
+    run(1000);                           shot("18c_chess_ai_moved");
 
     ui_go(SCR_SETTINGS);     run(300);   shot("19_settings");
 

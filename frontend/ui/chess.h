@@ -1,4 +1,4 @@
-/* Paradox 2180 - chess rules (two players, legal moves only). Written from scratch, no engine. */
+/* Paradox 2180 - chess rules (legal moves only). Written from scratch. The AI is in chess_ai.c. */
 #ifndef PARADOX_CHESS_H
 #define PARADOX_CHESS_H
 
@@ -26,5 +26,9 @@ int chess_legal_targets(const chess_pos_t *p, int from, int8_t to[28]);
 bool chess_move(chess_pos_t *p, int from, int to);
 chess_status_t chess_status(const chess_pos_t *p);
 int chess_king_square(const chess_pos_t *p, int8_t side);
+/* plays a move already known to be legal (no checks) - used by the AI search */
+void chess_apply(chess_pos_t *p, int from, int to);
+/* true if the side to move is in check */
+bool chess_in_check(const chess_pos_t *p);
 
 #endif
