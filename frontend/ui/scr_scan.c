@@ -70,7 +70,9 @@ lv_obj_t *scr_scan_create(void)
     lv_obj_set_pos(view, 16, 16);
     lv_obj_set_size(view, VIEW_W, VIEW_H);
     lv_obj_set_style_radius(view, 12, 0);
-    lv_obj_set_style_clip_corner(view, true, 0);
+    /* No clip_corner: rounded clipping makes LVGL render every child of the
+     * view through an extra 480x360 layer each frame, which on the board
+     * caused nearby labels to flicker once live video was drawn here. */
     lv_obj_set_style_bg_opa(view, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_color(view, lv_color_hex(0x0B1830), 0);
     lv_obj_set_style_bg_grad_color(view, lv_color_hex(0x1A1436), 0);

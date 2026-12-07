@@ -1,9 +1,9 @@
 /**
- * Paradox 2180 - board side of the UI (first bring-up version).
+ * Paradox 2180 - board side of the UI.
  *
- * Every ui_hal_* function is a stub that only prints to the debug UART,
- * so the frontend builds and runs on the kit before the real drivers exist.
- * Replace each body with the real driver call as the hardware comes up.
+ * Buttons, status LEDs, flashlight (paradox_hw/p2180_io.c) and the USB camera
+ * (paradox_hw/p2180_camera.c) are real.
+ * Everything else still prints to the debug UART until its driver exists.
  *
  * board_ui_start() replaces lv_demo_music() in the Infineon GFX task.
  */
@@ -11,26 +11,39 @@
 #include "lvgl.h"
 #include "ui.h"
 #include "ui_hal.h"
+#include "p2180_io.h"
+#include "p2180_camera.h"
+
+/* Bring-up switches: set to 0 to leave a subsystem out while debugging. */
+#ifndef P2180_USE_IO
+#define P2180_USE_IO      1     /* buttons, LEDs, flashlight */
+#endif
+#ifndef P2180_USE_CAMERA
+#define P2180_USE_CAMERA  1     /* USB camera on J2 */
+#endif
+#ifndef P2180_CAM_SHOW_VIDEO
+#define P2180_CAM_SHOW_VIDEO 1  /* 0: keep streaming but don't draw frames (flicker test) */
+#endif
 
 #define LOG(...)  printf("[hal] " __VA_ARGS__), printf("\r\n")
 
-/* ---- light and indicators ---------------------------------------------- */
-void ui_hal_flash_set(uint8_t pct)          { LOG("flash %u%%", pct); }          /* TODO PWM P16_0 */
-void ui_hal_flash_mode(ui_flash_mode_t m)   { LOG("flash mode %d", (int)m); }
-void ui_hal_flash_auto(bool en)             { LOG("flash auto %d", en); }
-void ui_hal_leds(ui_led_state_t s)          { LOG("leds state %d", (int)s); }    /* TODO WS2812 P17_3 */
+/* ---- light and indicators (real) --------------------------------------- */
+void ui_hal_flash_set(uint8_t pct)          { p2180_io_flash_level(pct); }
+void ui_hal_flash_mode(ui_flash_mode_t m)   { p2180_io_flash_mode(m); }
+void ui_hal_flash_auto(bool en)             { LOG("flash auto %d (needs a light sensor)", en); }
+void ui_hal_leds(ui_led_state_t s)          { p2180_io_leds(s); }
 void ui_hal_backlight(uint8_t pct)          { LOG("backlight %u%%", pct); }
-/* ---- sound ---------------------------------------------------------------- */
+/* ---- sound -------------------------------------------------------------- */
 void ui_hal_volume(uint8_t pct)             { LOG("volume %u%%", pct); }         /* TODO speaker J8 */
-void ui_hal_alarm(bool on)                  { LOG("alarm %d", on); }
+void ui_hal_alarm(bool on)                  { p2180_io_alarm(on); LOG("alarm %d", on); }
 /* ---- camera and AI ------------------------------------------------------ */
 void ui_hal_take_photo(void)                { LOG("photo"); }
-void ui_hal_scan(bool run)                  { LOG("scan %d", run); }             /* TODO DEEPCRAFT vision */
+void ui_hal_scan(bool run)                  { p2180_cam_stream(run); LOG("scan %d", run); }   /* TODO DEEPCRAFT model */
 void ui_hal_voice_start(void)               { LOG("voice listen"); }             /* TODO DEEPCRAFT voice */
-/* ---- safety ---------------------------------------------------------------- */
+/* ---- safety --------------------------------------------------------------- */
 void ui_hal_guard_arm(bool armed)           { LOG("guard %d", armed); }          /* TODO IMU motion model */
-void ui_hal_sos_send(bool active)           { LOG("sos %d", active); }
-/* ---- journal, nav, music, link ---------------------------------------- */
+void ui_hal_sos_send(bool active)           { p2180_io_sos(active); LOG("sos %d", active); }
+/* ---- journal, nav, music, link -------------------------------------- */
 void ui_hal_voice_memo(bool rec)            { LOG("memo %d", rec); }
 void ui_hal_journal_saved(const char *t, bool v, uint16_t s) { LOG("journal %s voice=%d %us", t, v, s); }
 void ui_hal_nav_record(bool rec)            { LOG("nav record %d", rec); }
@@ -49,15 +62,41 @@ static void clock_cb(lv_timer_t *t)
     ui_set_time((uint8_t)((m / 60u) % 24u), (uint8_t)(m % 60u));
 }
 
+/* Newest camera frame -> Hazard Scan screen (runs only while it is open). */
+static void camera_cb(lv_timer_t *t)
+{
+    (void)t;
+    const uint8_t *rgb;
+    uint16_t w, h;
+    if (p2180_cam_take_frame(&rgb, &w, &h) && P2180_CAM_SHOW_VIDEO) ui_scan_frame(rgb, w, h);
+}
+
+/* Physical buttons arrive from the IO task through a queue. */
+static void buttons_cb(lv_timer_t *t)
+{
+    (void)t;
+    ui_btn_t b;
+    while (p2180_io_button_get(&b)) ui_button_pressed(b);
+}
+
 void board_ui_start(void)
 {
     const char *bt = __TIME__;                       /* "hh:mm:ss" */
     t0_min = (uint32_t)((bt[0] - '0') * 10 + (bt[1] - '0')) * 60u
            + (uint32_t)((bt[3] - '0') * 10 + (bt[4] - '0'));
 
-    ui_init();
+    printf("[p2180] board_ui_start: io=%d camera=%d\r\n", P2180_USE_IO, P2180_USE_CAMERA);
+#if P2180_USE_IO
+    p2180_io_init();
+#endif
+#if P2180_USE_CAMERA
+    p2180_cam_init();
+#endif
+    ui_init();                                       /* pushes initial LED/flash state */
     ui_set_battery(100, false);                      /* TODO real gauge */
     ui_set_link(false, false);
     clock_cb(NULL);
     lv_timer_create(clock_cb, 1000, NULL);
+    lv_timer_create(buttons_cb, 20, NULL);
+    lv_timer_create(camera_cb, 15, NULL);            /* check every refresh; camera runs at 30 fps */
 }
