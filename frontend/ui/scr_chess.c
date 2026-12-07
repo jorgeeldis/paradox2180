@@ -1,6 +1,7 @@
 /* Paradox 2180 - chess: two players on one screen, or you (white) against the AI (black) */
 #include "ui_internal.h"
 #include "chess_ai.h"
+#include "chess_pieces.h"
 
 #define SQ 46
 #define BOARD (SQ * 8)
@@ -29,7 +30,7 @@ static void deleted_cb(lv_event_t *e)
     if (lv_event_get_target_obj(e) == scr) scr = board = l_turn = l_status = l_capt = l_mode = t_mode = NULL;
 }
 
-static const char *const LETTER = " PNBRQK";
+
 
 static void draw_cb(lv_event_t *e)
 {
@@ -72,24 +73,12 @@ static void draw_cb(lv_event_t *e)
 
         int8_t pc = pos.sq[s];
         if (!pc) continue;
-        bool white = pc > 0;
-        lv_draw_rect_dsc_init(&rd);
-        rd.radius = LV_RADIUS_CIRCLE;
-        rd.bg_color = white ? lv_color_hex(0xE8EEF6) : lv_color_hex(0x05080C);
-        rd.border_width = 2;
-        rd.border_color = white ? lv_color_hex(0x9FB3C8) : C_GLOW;
-        lv_area_t disc = { q.x1 + 7, q.y1 + 7, q.x2 - 7, q.y2 - 7 };
-        lv_draw_rect(layer, &rd, &disc);
-
-        char txt[2] = { LETTER[white ? pc : -pc], 0 };
-        lv_draw_label_dsc_init(&ld);
-        ld.text = txt;
-        ld.text_local = 1;
-        ld.font = F_MED;
-        ld.color = white ? lv_color_hex(0x0B1118) : C_GLOW;
-        ld.align = LV_TEXT_ALIGN_CENTER;
-        lv_area_t ta = { q.x1, q.y1 + SQ / 2 - 11, q.x2, q.y1 + SQ / 2 + 11 };
-        lv_draw_label(layer, &ld, &ta);
+        lv_draw_image_dsc_t id;
+        lv_draw_image_dsc_init(&id);
+        id.src = pc > 0 ? &chess_piece_w[pc] : &chess_piece_b[-pc];
+        int32_t off = (SQ - CHESS_PIECE_PX) / 2;
+        lv_area_t ia = { q.x1 + off, q.y1 + off, q.x1 + off + CHESS_PIECE_PX - 1, q.y1 + off + CHESS_PIECE_PX - 1 };
+        lv_draw_image(layer, &id, &ia);
     }
 
     /* coordinates */
