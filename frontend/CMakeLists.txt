@@ -29,7 +29,11 @@ target_include_directories(lvgl PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 # The UI itself: this folder is what goes into proj_cm55 on the board
 # ---------------------------------------------------------------------------
 file(GLOB UI_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.c)
-set(SIM_COMMON ${CMAKE_CURRENT_SOURCE_DIR}/sim/sim_hal.c ${CMAKE_CURRENT_SOURCE_DIR}/sim/sim_data.c)
+# The board's sound synthesizer (backend/paradox_hw) also plays in the simulator.
+set(SYNTH_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../backend/paradox_hw)
+set(SIM_COMMON ${CMAKE_CURRENT_SOURCE_DIR}/sim/sim_hal.c ${CMAKE_CURRENT_SOURCE_DIR}/sim/sim_data.c
+               ${CMAKE_CURRENT_SOURCE_DIR}/sim/sim_audio.c ${SYNTH_DIR}/p2180_synth.c ${SYNTH_DIR}/p2180_songs.c)
+include_directories(${SYNTH_DIR})
 
 if(MSVC)
     set(WARN /W3)

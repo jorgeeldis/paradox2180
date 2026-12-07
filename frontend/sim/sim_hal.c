@@ -14,13 +14,14 @@ void ui_hal_flash_mode(ui_flash_mode_t m)    { LOG("flashlight mode %s", FLASH_M
 void ui_hal_flash_auto(bool en)              { LOG("flashlight auto-on %s", en ? "on" : "off"); }
 void ui_hal_leds(ui_led_state_t s)           { LOG("LEDs -> %s", LED_NAMES[s]); }
 void ui_hal_backlight(uint8_t pct)           { LOG("backlight %u%%", pct); }
-void ui_hal_volume(uint8_t pct)              { LOG("volume %u%%", pct); }
-void ui_hal_alarm(bool on)                   { LOG("alarm siren %s", on ? "ON" : "off"); }
+void ui_hal_volume(uint8_t pct)              { LOG("volume %u%%", pct); sim_audio_volume(pct); }
+void ui_hal_alarm(bool on)                   { LOG("alarm siren %s", on ? "ON" : "off"); sim_audio_alarm(on); }
+void ui_hal_sound(ui_sound_t s)               { sim_audio_sfx(s); }
 void ui_hal_take_photo(void)                 { LOG("camera: photo saved"); }
 void ui_hal_scan(bool running)               { LOG("vision model %s", running ? "running" : "stopped"); sim_scan_running(running); }
 void ui_hal_voice_start(void)                { LOG("microphones: listening for a command"); sim_voice_listen(); }
 void ui_hal_guard_arm(bool armed)            { LOG("anti-theft %s", armed ? "ARMED" : "disarmed"); }
-void ui_hal_sos_send(bool active)            { LOG("SOS %s", active ? "ACTIVE: flashing Morse + phone alert" : "cancelled"); }
+void ui_hal_sos_send(bool active)            { LOG("SOS %s", active ? "ACTIVE: flashing Morse + phone alert" : "cancelled"); sim_audio_sos(active); }
 void ui_hal_voice_memo(bool rec)             { LOG("voice memo %s", rec ? "recording" : "stopped"); }
 void ui_hal_journal_saved(const char *t, bool voice, uint16_t s)
 {

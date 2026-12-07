@@ -169,6 +169,7 @@ void ui_ov_voice(void)
     bars_create(s, 500, -10, C_BTN_B);
 
     ui_hal_leds(UI_LED_LISTEN);
+    ui_sound(UI_SND_LISTEN);
     ui_hal_voice_start();
     v_timeout = lv_timer_create(voice_timeout_cb, 6000, NULL);
     lv_timer_set_repeat_count(v_timeout, 1);
@@ -217,6 +218,7 @@ void ui_ov_env(ui_env_level_t level, const char *detail)
 {
     lv_obj_t *o = ui_overlay_open(OV_ENV, true);
     if (!o) return;
+    ui_sound(level == ENV_DANGER ? UI_SND_ALERT : UI_SND_WARN);
     lv_color_t c = level == ENV_DANGER ? C_RED : C_AMBER;
     lv_obj_t *card = ui_card(o, 120, 50, 560, 320);
     lv_obj_set_style_border_color(card, c, 0);
@@ -335,11 +337,13 @@ static void kp_flash_tick(lv_timer_t *t)
 static void kp_ok(void)
 {
     if (strlen(kp_buf) != 4) {
+        ui_sound(UI_SND_ERROR);
         lv_label_set_text(kp_msg, "Enter 4 digits");
         return;
     }
     if (kp_mode == KP_SET_CODE) {
         strcpy(ui_st.guard_code, kp_buf);
+        ui_sound(UI_SND_OK);
         ui_overlay_close();
         ui_toast(LV_SYMBOL_OK "  Guard code changed", C_GLOW, 2000);
         return;
@@ -352,6 +356,7 @@ static void kp_ok(void)
     }
     kp_buf[0] = 0;
     kp_dots_refresh();
+    ui_sound(UI_SND_ERROR);
     lv_label_set_text(kp_msg, "Wrong code");
     lv_obj_set_style_text_color(kp_msg, C_RED, 0);
 }
@@ -437,6 +442,7 @@ void ui_ov_keypad(ui_kp_mode_t mode)
         kp_t0 = lv_tick_get();
         kp_tmr = lv_timer_create(kp_tick, 50, NULL);
         ui_hal_leds(UI_LED_WARN);
+        ui_sound(UI_SND_PICKUP);
     }
     if (mode == KP_ALARM) {
         ui_st.alarm = true;
@@ -556,12 +562,16 @@ static void sos_activate(void *p)
     sos_tmr = lv_timer_create(sos_active_tick, 400, NULL);
 }
 
+static uint32_t sos_last_sec;
+
 static void sos_tick(lv_timer_t *t)
 {
     (void)t;
     uint32_t el = lv_tick_elaps(sos_t0);
     uint32_t left = el >= SOS_COUNTDOWN_MS ? 0 : SOS_COUNTDOWN_MS - el;
-    if (sos_num) lv_label_set_text_fmt(sos_num, "%u", (unsigned)((left + 999) / 1000));
+    uint32_t sec = (left + 999) / 1000;
+    if (sec != sos_last_sec && sec > 0) { sos_last_sec = sec; ui_sound(UI_SND_COUNT); }
+    if (sos_num) lv_label_set_text_fmt(sos_num, "%u", (unsigned)sec);
     if (sos_arc) lv_arc_set_value(sos_arc, (int32_t)(left / 100));
     if (left == 0) {
         lv_timer_delete(sos_tmr);
@@ -608,6 +618,7 @@ void ui_ov_sos(void)
     lv_obj_center(sos_num);
 
     sos_t0 = lv_tick_get();
+    sos_last_sec = 0;
     sos_tmr = lv_timer_create(sos_tick, 100, NULL);
     ui_hal_leds(UI_LED_SOS);
 }
@@ -759,6 +770,7 @@ static void flash_done_cb(lv_anim_t *a) { lv_obj_delete(a->var); }
 
 void ui_photo_flash(void)
 {
+    ui_sound(UI_SND_SHUTTER);
     lv_obj_t *f = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(f);
     lv_obj_set_size(f, UI_W, UI_H);

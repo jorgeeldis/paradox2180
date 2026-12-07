@@ -28,6 +28,18 @@ static uint32_t env_alert_t, hazard_t;
 
 /* ================= init and navigation ================= */
 
+/* Controls get a click; plain panels, labels and the screen itself stay silent.
+ * Custom tappable objects opt in with LV_OBJ_FLAG_USER_1. */
+static void tap_cb(lv_event_t *e)
+{
+    lv_obj_t *o = lv_event_get_param(e);
+    if (!o) return;
+    if (lv_obj_has_class(o, &lv_button_class) || lv_obj_has_class(o, &lv_buttonmatrix_class) ||
+        lv_obj_has_class(o, &lv_switch_class) || lv_obj_has_class(o, &lv_slider_class) ||
+        lv_obj_has_class(o, &lv_checkbox_class) || lv_obj_has_flag(o, LV_OBJ_FLAG_USER_1))
+        ui_sound(UI_SND_TAP);
+}
+
 void ui_init(void)
 {
     memset(&ui_st, 0, sizeof ui_st);
@@ -36,6 +48,7 @@ void ui_init(void)
     ui_st.wifi_en = ui_st.bt_en = true;
     ui_st.backlight = 80;
     ui_st.volume = 70;
+    ui_st.touch_snd = true;
     strcpy(ui_st.guard_code, "2180");
 
     det_colors[UI_DET_TRASH] = C_AMBER;
@@ -49,6 +62,17 @@ void ui_init(void)
     ui_st.cur = SCR_COUNT;
     ui_go(SCR_HUB);
     ui_leds_refresh();
+    ui_hal_volume(ui_st.volume);
+
+    /* tap sound for every control, on every pointer device */
+    for (lv_indev_t *i = lv_indev_get_next(NULL); i; i = lv_indev_get_next(i))
+        if (lv_indev_get_type(i) == LV_INDEV_TYPE_POINTER) lv_indev_add_event_cb(i, tap_cb, LV_EVENT_PRESSED, NULL);
+}
+
+void ui_sound(ui_sound_t s)
+{
+    if ((s == UI_SND_TAP || s == UI_SND_KEY) && !ui_st.touch_snd) return;
+    ui_hal_sound(s);
 }
 
 void ui_go(ui_scr_t s)
@@ -136,6 +160,7 @@ void ui_guard_set(bool armed)
         ui_hal_alarm(false);
     }
     ui_hal_guard_arm(armed);
+    ui_sound(armed ? UI_SND_ARM : UI_SND_DISARM);
     ui_leds_refresh();
     ui_statusbar_refresh();
     scr_guard_refresh();
@@ -147,6 +172,7 @@ void ui_guard_set(bool armed)
 void ui_button_pressed(ui_btn_t b)
 {
     ui_ov_t ov = ui_overlay_current();
+    ui_sound(UI_SND_KEY);
     switch (b) {
     case UI_BTN_R:
         if (ov >= OV_ARMED) return;
@@ -245,6 +271,7 @@ void ui_scan_detections(const ui_det_t *d, uint8_t n, uint16_t infer_ms)
         char msg[64];
         snprintf(msg, sizeof msg, LV_SYMBOL_WARNING "  HAZARD AHEAD  /  %u%%", worst->score);
         ui_toast(msg, C_RED, 2500);
+        ui_sound(UI_SND_ALERT);
         ui_hal_leds(UI_LED_HAZARD);
         lv_timer_t *t = lv_timer_create((lv_timer_cb_t)ui_leds_refresh, 2500, NULL);
         lv_timer_set_repeat_count(t, 1);

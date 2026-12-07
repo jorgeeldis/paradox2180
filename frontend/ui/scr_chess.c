@@ -246,7 +246,7 @@ lv_obj_t *scr_chess_create(void)
     lv_obj_set_style_outline_width(board, 2, 0);
     lv_obj_set_style_outline_color(board, C_VIOLET, 0);
     lv_obj_set_style_outline_pad(board, 3, 0);
-    lv_obj_add_flag(board, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(board, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_USER_1);   /* tap sound */
     lv_obj_add_event_cb(board, draw_cb, LV_EVENT_DRAW_MAIN, NULL);
     lv_obj_add_event_cb(board, board_cb, LV_EVENT_CLICKED, NULL);
 

@@ -37,6 +37,7 @@ typedef struct {
     uint8_t battery;
     bool charging, wifi, bt, wifi_en, bt_en;
     uint8_t backlight, volume;
+    bool touch_snd;         /* click on every tap */
     uint8_t hour, minute;
 
     /* safety */
@@ -59,6 +60,7 @@ extern const lv_color_t *UI_DET_COLORS;
 
 /* ---------- navigation between screens ---------- */
 void ui_go(ui_scr_t s);
+void ui_sound(ui_sound_t s);    /* UI_SND_TAP / KEY obey the touch-sounds setting */
 lv_obj_t *ui_page(const char *title, lv_color_t accent, lv_obj_t **body);
 
 lv_obj_t *scr_hub_create(void);

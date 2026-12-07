@@ -30,6 +30,23 @@ typedef enum {
 
 typedef enum { UI_MUSIC_PLAY = 0, UI_MUSIC_PAUSE, UI_MUSIC_NEXT, UI_MUSIC_PREV, UI_MUSIC_SELECT } ui_music_cmd_t;
 
+/* Short UI sounds. Keep this order in sync with syn_sfx_t (backend p2180_synth.h). */
+typedef enum {
+    UI_SND_TAP = 0,    /* touch on a control                 */
+    UI_SND_KEY,        /* physical button                    */
+    UI_SND_OK,         /* code accepted, saved, confirmed    */
+    UI_SND_ERROR,      /* wrong code, not possible           */
+    UI_SND_ARM,        /* guard armed                        */
+    UI_SND_DISARM,     /* guard disarmed                     */
+    UI_SND_PICKUP,     /* guard: picked up, code requested   */
+    UI_SND_ALERT,      /* hazard / climate danger            */
+    UI_SND_WARN,       /* climate warning                    */
+    UI_SND_COUNT,      /* SOS countdown tick                 */
+    UI_SND_LISTEN,     /* voice: listening                   */
+    UI_SND_SHUTTER,    /* photo                              */
+    UI_SND_BOOT,       /* start-up chime                     */
+} ui_sound_t;
+
 /* light and indicators */
 void ui_hal_flash_set(uint8_t percent);           /* 0 = off */
 void ui_hal_flash_mode(ui_flash_mode_t mode);
@@ -40,6 +57,7 @@ void ui_hal_backlight(uint8_t percent);
 /* sound */
 void ui_hal_volume(uint8_t percent);
 void ui_hal_alarm(bool on);                       /* anti-theft siren */
+void ui_hal_sound(ui_sound_t s);
 
 /* camera and AI */
 void ui_hal_take_photo(void);

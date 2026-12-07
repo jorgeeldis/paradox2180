@@ -18,4 +18,13 @@ void sim_voice_listen(void);
 void sim_nav_recording(bool on);
 void sim_music_cmd(ui_music_cmd_t cmd, uint8_t index);
 
+/* sim_audio.c: the board's synthesizer through SDL audio */
+void sim_audio_init(void);
+void sim_audio_volume(uint8_t pct);
+void sim_audio_sfx(ui_sound_t s);
+void sim_audio_alarm(bool on);
+void sim_audio_sos(bool on);
+void sim_audio_music(ui_music_cmd_t c, uint8_t index);
+bool sim_audio_status(uint8_t *index, bool *playing, uint32_t *pos_s);
+
 #endif

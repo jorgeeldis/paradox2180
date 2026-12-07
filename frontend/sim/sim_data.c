@@ -117,34 +117,27 @@ static void step_tick(lv_timer_t *t)
     ui_nav_step(heading, (int8_t)(nsteps % 60 == 30 ? 1 : 0));
 }
 
-/* ---------------- music ---------------- */
-static const char *const TRACKS[] = { "Neon Rain", "Edge City Nights", "Static Bloom", "Low Orbit Lullaby", "Circuit Garden", "Midnight Relay" };
-static const uint32_t LENS[] = { 214, 187, 243, 199, 228, 176 };
-#define N_TRACKS (sizeof TRACKS / sizeof *TRACKS)
-static uint8_t track;
-static bool playing;
-static uint32_t pos;
+/* ---------------- music: the board's built-in songs, played by the synth ---------------- */
+#include "p2180_synth.h"
 
-static void now_playing(void) { ui_music_now_playing(track, TRACKS[track], "Paradox Radio", LENS[track]); }
+static void music_report(void)
+{
+    uint8_t i; bool pl; uint32_t pos;
+    if (sim_audio_status(&i, &pl, &pos))
+        ui_music_now_playing(i, synth_song_title(i), synth_song_artist(), synth_song_seconds(i));
+    ui_music_state(pl, pos);
+}
 
 void sim_music_cmd(ui_music_cmd_t c, uint8_t idx)
 {
-    switch (c) {
-    case UI_MUSIC_PLAY:  playing = true; break;
-    case UI_MUSIC_PAUSE: playing = false; break;
-    case UI_MUSIC_NEXT:  track = (uint8_t)((track + 1) % N_TRACKS); pos = 0; now_playing(); break;
-    case UI_MUSIC_PREV:  track = (uint8_t)((track + N_TRACKS - 1) % N_TRACKS); pos = 0; now_playing(); break;
-    case UI_MUSIC_SELECT: track = (uint8_t)(idx % N_TRACKS); pos = 0; playing = true; now_playing(); break;
-    }
-    ui_music_state(playing, pos);
+    sim_audio_music(c, idx);
+    music_report();
 }
 
 static void music_tick(lv_timer_t *t)
 {
     (void)t;
-    if (!playing) return;
-    if (++pos >= LENS[track]) sim_music_cmd(UI_MUSIC_NEXT, 0);
-    ui_music_state(playing, pos);
+    music_report();
 }
 
 /* ---------------- start ---------------- */
@@ -153,8 +146,14 @@ void sim_data_init(void)
     clock_tick(NULL);
     ui_set_battery(batt, false);
     ui_set_link(true, true);
-    ui_music_set_playlist(TRACKS, N_TRACKS);
-    now_playing();
+    sim_audio_init();
+    {
+        static const char *titles[16];
+        uint8_t n = synth_song_count();
+        for (uint8_t i = 0; i < n && i < 16; i++) titles[i] = synth_song_title(i);
+        ui_music_set_playlist(titles, n);
+        music_report();
+    }
     env_tick(NULL);
 
     lv_timer_create(clock_tick, 1000, NULL);
@@ -162,5 +161,5 @@ void sim_data_init(void)
     lv_timer_create(env_tick, 1000, NULL);
     lv_timer_create(scan_tick, 120, NULL);
     lv_timer_create(step_tick, 450, NULL);
-    lv_timer_create(music_tick, 1000, NULL);
+    lv_timer_create(music_tick, 500, NULL);
 }

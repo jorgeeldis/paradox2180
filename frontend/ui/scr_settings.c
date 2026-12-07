@@ -17,6 +17,12 @@ static void vol_cb(lv_event_t *e)
     ui_hal_volume(ui_st.volume);
 }
 
+static void touch_cb(lv_event_t *e)
+{
+    ui_st.touch_snd = lv_obj_has_state(lv_event_get_target_obj(e), LV_STATE_CHECKED);
+    if (ui_st.touch_snd) ui_sound(UI_SND_TAP);
+}
+
 static void radio_cb(lv_event_t *e)
 {
     bool on = lv_obj_has_state(lv_event_get_target_obj(e), LV_STATE_CHECKED);
@@ -73,6 +79,14 @@ lv_obj_t *scr_settings_create(void)
     lv_obj_t *vt = ui_tag(a, "SPEAKER VOLUME", C_MUTED);
     lv_obj_set_pos(vt, 0, 80);
     slider(a, 116, ui_st.volume, C_TEAL, vol_cb);
+    lv_obj_t *tl = ui_label(a, F_SMALL, C_MUTED, "Touch sounds");
+    lv_obj_align(tl, LV_ALIGN_TOP_RIGHT, -62, 82);
+    lv_obj_t *ts = lv_switch_create(a);
+    lv_obj_set_size(ts, 48, 26);
+    lv_obj_align(ts, LV_ALIGN_TOP_RIGHT, 0, 76);
+    lv_obj_set_style_bg_color(ts, C_TEAL, LV_PART_INDICATOR | LV_STATE_CHECKED);
+    if (ui_st.touch_snd) lv_obj_add_state(ts, LV_STATE_CHECKED);
+    lv_obj_add_event_cb(ts, touch_cb, LV_EVENT_VALUE_CHANGED, NULL);
 
     lv_obj_t *b = ui_card(body, 408, 16, 376, 176);
     ui_tag(b, "CONNECTIVITY", C_MUTED);
