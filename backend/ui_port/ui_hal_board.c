@@ -1,8 +1,8 @@
 /**
  * Paradox 2180 - board side of the UI.
  *
- * Buttons, status LEDs, flashlight (paradox_hw/p2180_io.c) and the USB camera
- * (paradox_hw/p2180_camera.c) are real.
+ * Real: buttons, status LEDs, flashlight (paradox_hw/p2180_io.c), the USB
+ * camera (p2180_camera.c) and the climate sensors (p2180_env.c).
  * Everything else still prints to the debug UART until its driver exists.
  *
  * board_ui_start() replaces lv_demo_music() in the Infineon GFX task.
@@ -13,6 +13,7 @@
 #include "ui_hal.h"
 #include "p2180_io.h"
 #include "p2180_camera.h"
+#include "p2180_env.h"
 
 /* Bring-up switches: set to 0 to leave a subsystem out while debugging. */
 #ifndef P2180_USE_IO
@@ -20,6 +21,9 @@
 #endif
 #ifndef P2180_USE_CAMERA
 #define P2180_USE_CAMERA  1     /* USB camera on J2 */
+#endif
+#ifndef P2180_USE_ENV
+#define P2180_USE_ENV     1     /* SHT40 + DPS368 climate sensors */
 #endif
 #ifndef P2180_CAM_SHOW_VIDEO
 #define P2180_CAM_SHOW_VIDEO 1  /* 0: keep streaming but don't draw frames (flicker test) */
@@ -71,6 +75,15 @@ static void camera_cb(lv_timer_t *t)
     if (p2180_cam_take_frame(&rgb, &w, &h) && P2180_CAM_SHOW_VIDEO) ui_scan_frame(rgb, w, h);
 }
 
+/* Newest climate sample -> Climate screen, hub and alerts. */
+static void env_cb(lv_timer_t *t)
+{
+    (void)t;
+    static uint32_t seq;
+    p2180_env_t e;
+    if (p2180_env_get(&e, &seq) && e.has_th) ui_env_update(e.temp_c, e.hum_pct, e.has_p ? e.press_hpa : 0.0f);
+}
+
 /* Physical buttons arrive from the IO task through a queue. */
 static void buttons_cb(lv_timer_t *t)
 {
@@ -85,12 +98,15 @@ void board_ui_start(void)
     t0_min = (uint32_t)((bt[0] - '0') * 10 + (bt[1] - '0')) * 60u
            + (uint32_t)((bt[3] - '0') * 10 + (bt[4] - '0'));
 
-    printf("[p2180] board_ui_start: io=%d camera=%d\r\n", P2180_USE_IO, P2180_USE_CAMERA);
+    printf("[p2180] board_ui_start: io=%d camera=%d env=%d\r\n", P2180_USE_IO, P2180_USE_CAMERA, P2180_USE_ENV);
 #if P2180_USE_IO
     p2180_io_init();
 #endif
 #if P2180_USE_CAMERA
     p2180_cam_init();
+#endif
+#if P2180_USE_ENV
+    p2180_env_init();
 #endif
     ui_init();                                       /* pushes initial LED/flash state */
     ui_set_battery(100, false);                      /* TODO real gauge */
@@ -98,5 +114,6 @@ void board_ui_start(void)
     clock_cb(NULL);
     lv_timer_create(clock_cb, 1000, NULL);
     lv_timer_create(buttons_cb, 20, NULL);
-    lv_timer_create(camera_cb, 15, NULL);            /* check every refresh; camera runs at 30 fps */
+    lv_timer_create(camera_cb, 15, NULL);
+    lv_timer_create(env_cb, 500, NULL);            /* check every refresh; camera runs at 30 fps */
 }
