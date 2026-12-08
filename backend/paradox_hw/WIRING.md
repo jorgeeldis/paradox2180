@@ -20,14 +20,15 @@ Wire each button between its pin and GND; the firmware turns on the internal pul
 
 ## LED chain
 
-5 V → **4 × PL9823** (the button lights, in R, G, B, W order) → **12 × WS2812 ring**. Wire the PL9823s **first**:
-- The firmware sends PL9823 timing.
-- Each PL9823 regenerates the signal, and the ring accepts that timing.
-- In the opposite order the PL9823s get WS2812 timing, which they can misread.
+One data chain from P17_3: **4 × PL9823 RGB LEDs first, then the 12 × WS2812 ring**. The four RGB LEDs show the same animation as the ring (they mirror the ring at 12, 3, 6 and 9 o'clock). The lights inside the buttons are separate: they only take power from the rail and have no data line.
 
-At 5 V the LEDs want about 3.5 V as a "high", and the MCU gives 3.3 V. It often works, but not reliably. A **74AHCT125** (or 74HCT125) powered from 5 V, between P17_3 and the first LED, fixes that. Also add:
-- a 330 Ω resistor in series with the data line
-- a 470–1000 µF capacitor across 5 V / GND at the first LED
+- P17_3 → 330 Ω → DIN of the first PL9823. Each DOUT → next DIN; the 4th PL9823's DOUT → ring DIN; ring DOUT left open.
+- PL9823 legs (flat edge on the DIN side): DIN, VDD, GND (longest leg), DOUT.
+- Every LED gets 5 V and GND from the boost converter in parallel. GND is common with the board (J14 GND).
+- 470–1000 µF across 5 V / GND at the first LED. The boost must supply about 1 A.
+- PL9823s first: the firmware sends PL9823 timing, each PL9823 regenerates the signal, and the ring accepts it. The other order isn't reliable.
+
+The data line is 3.3 V, a little under what a 5 V LED expects as a "high" (about 3.5 V). With a short wire it usually works. If you see flicker or random colors, power only the first PL9823 through a small diode (1N4148/1N4001, ~4.3 V), or add a 74AHCT125 powered from 5 V.
 
 Brightness is capped at `P2180_LED_MAX_BRIGHT` (110 of 255), which keeps full white well under 1 A.
 
@@ -45,4 +46,4 @@ Open the KitProg COM port at 115200 baud. At boot you should see:
 [io] LED chain: 16 LEDs
 ```
 
-Each button press should briefly brighten that button's light and act in the UI.
+Each button press should act in the UI, and the RGB LEDs should follow the ring's animation.

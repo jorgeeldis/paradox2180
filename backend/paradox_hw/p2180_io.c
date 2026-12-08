@@ -29,7 +29,6 @@ static volatile uint8_t  s_flash_mode = UI_FLASH_STEADY;
 static volatile bool     s_sos;
 static volatile bool     s_alarm;
 static volatile uint8_t  s_led_state = UI_LED_OK;
-static volatile uint32_t s_btn_pulse_t[4];    /* tick of last press, 0 = none */
 static volatile bool     s_morse_on;          /* for the ring to mirror SOS */
 
 static QueueHandle_t     s_btn_q;
@@ -311,8 +310,6 @@ static const rgb_t C_AMBER = { 255, 120,   0 };
 static const rgb_t C_RED   = { 255,   0,   0 };
 static const rgb_t C_BLUE  = {   0,  60, 255 };
 static const rgb_t C_WHITE = { 255, 255, 255 };
-static const rgb_t C_BTN[4] = { { 255, 0, 0 }, { 0, 255, 0 }, { 0, 0, 255 }, { 255, 255, 255 } };
-static const uint8_t BTN_LED[4] = P2180_BTN_LED_MAP;
 
 static void led_frame(void)
 {
@@ -350,22 +347,11 @@ static void led_frame(void)
     default:             ring_fill(scale(C_GREEN, tri(t, 4000U, 15U, 70U)));           break;
     }
 
-    /* ---- button lights ---- */
-    for (uint32_t b = 0U; b < 4U; b++) {
-        rgb_t c;
-        if (st == UI_LED_ALARM || st == UI_LED_SOS) {
-            c = ((t / 125U) & 1U) ? scale(C_RED, 255U) : C_OFF;
-        } else {
-            uint32_t lvl = (st == UI_LED_ARMED) ? 20U : 60U;
-            uint32_t tp  = s_btn_pulse_t[b];
-            if (tp && (t - tp) < 400U) {              /* press flash, fades out */
-                uint32_t f = 255U - ((t - tp) * (255U - lvl)) / 400U;
-                if (f > lvl) lvl = f;
-            }
-            c = scale(C_BTN[b], lvl);
-        }
-        s_px[BTN_LED[b]] = c;
-    }
+    /* ---- the 4 RGB LEDs mirror the ring: LED j shows ring position j * 12/4
+     * (12, 3, 6 and 9 o'clock), so fills match and the comet / alarm halves
+     * move across them too. */
+    for (uint32_t j = 0U; j < P2180_BTN_LED_COUNT; j++)
+        s_px[j] = s_px[ring_index((j * P2180_RING_LED_COUNT) / P2180_BTN_LED_COUNT)];
     led_send();
 }
 
@@ -413,7 +399,6 @@ static void buttons_scan(void)
     for (uint32_t b = 0U; b < 4U; b++) {
         if (edges & (1U << b)) {
             ui_btn_t ev = (ui_btn_t)b;
-            s_btn_pulse_t[b] = s_ticks ? s_ticks : 1U;
             (void)xQueueSend(s_btn_q, &ev, 0);
         }
     }

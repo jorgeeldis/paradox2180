@@ -33,14 +33,14 @@
 #define P2180_LED_SCB           SCB11
 #define P2180_LED_PCLK          PCLK_SCB11_CLOCK_SCB_EN
 
-/* Wire the 4 PL9823 (button lights) FIRST, then the 12-LED WS2812 ring.
+/* Wire the 4 PL9823 RGB LEDs FIRST, then the 12-LED WS2812 ring.
+ * The 4 RGB LEDs show the same animation as the ring (see led_frame()).
+ * The buttons have their own built-in lights on the power rail.
  * The driver sends PL9823 timing; each PL9823 regenerates the signal and the
  * WS2812 ring accepts that timing. The other order is not reliable. */
 #define P2180_BTN_LED_COUNT     4U
 #define P2180_RING_LED_COUNT    12U
 #define P2180_LED_COUNT         (P2180_BTN_LED_COUNT + P2180_RING_LED_COUNT)
-/* Position of each button's PL9823 in the chain: R, G, B, W */
-#define P2180_BTN_LED_MAP       { 0U, 1U, 2U, 3U }
 /* Ring LED that sits at 12 o'clock, and the direction of the chain */
 #define P2180_RING_TOP          0U
 #define P2180_RING_CLOCKWISE    1
