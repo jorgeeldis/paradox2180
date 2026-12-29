@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paradox 2180 Companion</title>
+<style>
+:root{--bg:#070b11;--panel:#111821;--panel2:#18212c;--line:#263445;--fg:#e8eef6;--mut:#8fa0b4;--glow:#5cf08a;--cyan:#4aa8ff;--amber:#ffb347;--red:#ff5a5a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:17px;letter-spacing:.14em;margin:0;color:var(--glow);flex:1 1 auto}
+h2{font-size:13px;letter-spacing:.1em;color:var(--mut);margin:0 0 10px;font-weight:600}
+#state{font-size:14px;color:var(--mut)}
+button{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--cyan);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer}
+button:hover{background:#203044}button:focus-visible,input:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;min-width:0}
+main{display:grid;gap:14px;padding:16px;max-width:1100px;margin:auto;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row input{flex:1}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nums b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.nums span{font-size:13px;color:var(--mut)}
+canvas{width:100%;display:block;border-radius:10px;background:var(--bg);margin-top:12px}
+ul{list-style:none;margin:0 0 12px;padding:0;max-height:300px;overflow:auto}li{padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}li time{color:var(--mut);margin-right:10px;font-variant-numeric:tabular-nums}
+.note{color:var(--mut);font-size:14px;margin:8px 0 0}
+#alert{display:none;position:fixed;inset:0;background:#3a070c;z-index:9;padding:24px;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px}
+#alert.on{display:flex}#alert strong{font-size:clamp(48px,16vw,110px);line-height:1;color:var(--red)}#alert p{font-size:20px;margin:0}
+#code{letter-spacing:.3em;font-size:20px;width:9em}
+figure{margin:12px 0 0}figure canvas{margin:0 0 8px;height:auto}figcaption{display:flex;gap:10px;align-items:center;justify-content:space-between;color:var(--mut);font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>PARADOX 2180</h1><span id="state" role="status">Not connected</span>
+  <button id="connect">Connect</button>
+</header>
+<main>
+  <section id="pair" hidden>
+    <h2>ENTER THE CODE</h2>
+    <form class="row" id="codeform"><input id="code" inputmode="numeric" autocomplete="off" maxlength="7" aria-label="6-digit code" required><button>Unlock</button></form>
+    <p class="note" id="codemsg">Paradox shows 6 digits on its screen. They are also under Settings.</p>
+  </section>
+  <section>
+    <h2>CLIMATE</h2>
+    <div class="nums"><div><b id="c">--</b><span>°C</span></div><div><b id="rh">--</b><span>% humidity</span></div><div><b id="hpa">--</b><span>hPa</span></div></div>
+    <canvas id="chart" height="120" aria-label="Temperature over time"></canvas>
+    <p class="note" id="chartnote">Temperature since you connected</p>
+  </section>
+  <section>
+    <h2>PICTURES</h2>
+    <p class="note" id="picnote">Take a picture on Paradox, draw on it and tap Send. It appears here.</p>
+    <div id="pics"></div>
+  </section>
+  <section>
+    <h2>BREADCRUMB PATH</h2>
+    <div class="nums"><div><b id="steps">--</b><span>steps</span></div><div><b id="dist">--</b><span>m from start</span></div><div><b id="fl">--</b><span>floors</span></div></div>
+    <canvas id="map" height="260" aria-label="Recorded path, north up"></canvas>
+  </section>
+  <section>
+    <h2>JOURNAL</h2>
+    <ul id="notes"></ul>
+    <form class="row" id="noteform"><input id="note" maxlength="180" placeholder="Write a note" aria-label="Note for Paradox"><button id="send" disabled>Send</button></form>
+  </section>
+  <section>
+    <h2>SAVE THE DATA</h2>
+    <div class="row"><button id="csv">Readings (CSV)</button><button id="path">Path (CSV)</button><button id="jr">Journal (TXT)</button></div>
+    <p class="note" id="log">Alerts will appear here.</p>
+  </section>
+</main>
+<div id="alert" role="alertdialog" aria-labelledby="atitle"><strong id="atitle">SOS</strong><p id="atext"></p><button id="ack">Silence</button></div>
+<script>
+const SVC='a2180001-5041-5241-444f-583231383021',TX='a2180002-5041-5241-444f-583231383021',RX='a2180003-5041-5241-444f-583231383021';
+const $=id=>document.getElementById(id),enc=new TextEncoder,dec=new TextDecoder;
+let dev,rx,buf=new Uint8Array(0),trusted=false,code='',want=false,chain=Promise.resolve();
+let env=[],track=[],notes=new Map,ac,beep,pic;
+
+const status=(t,c)=>{$('state').textContent=t;$('state').style.color=c||'var(--mut)'};
+const pad=n=>String(n).padStart(2,'0');
+const clock=d=>pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+
+/* writes go one at a time: the browser refuses overlapping ones */
+const send=s=>chain=chain.then(async()=>{if(!rx)return;const b=enc.encode(s+'\n');
+  for(let i=0;i<b.length;i+=100)await rx.writeValueWithResponse(b.slice(i,i+100))}).catch(e=>status('Send failed: '+e.message,'var(--amber)'));
+
+async function open(){
+  status('Connecting...');
+  const g=await dev.gatt.connect(),s=await g.getPrimaryService(SVC);
+  const tx=await s.getCharacteristic(TX);rx=await s.getCharacteristic(RX);
+  buf=new Uint8Array(0);
+  tx.addEventListener('characteristicvaluechanged',e=>feed(new Uint8Array(e.target.value.buffer,e.target.value.byteOffset,e.target.value.byteLength)));
+  await tx.startNotifications();
+  $('connect').textContent='Disconnect';
+  if(code)send('code '+code);else askCode();
+}
+function askCode(msg){$('pair').hidden=false;status('Waiting for the code','var(--amber)');if(msg)$('codemsg').textContent=msg;$('code').focus()}
+$('connect').onclick=async()=>{
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+  if(dev&&dev.gatt.connected){want=false;dev.gatt.disconnect();return}
+  if(!navigator.bluetooth){status('This browser has no Web Bluetooth. Use Chrome or Edge on Android, Windows, macOS or Linux.','var(--amber)');return}
+  try{
+    dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}]});
+    dev.removeEventListener('gattserverdisconnected',lost);dev.addEventListener('gattserverdisconnected',lost);
+    want=true;await open();
+  }catch(e){want=false;status(e.name==='NotFoundError'?'No device chosen':'Could not connect: '+e.message,'var(--amber)')}
+};
+async function lost(){
+  trusted=false;rx=null;if(pic){pic=null;$('picnote').textContent='The connection was lost before the picture arrived. Send it again.'}$('send').disabled=true;$('connect').textContent='Connect';status('Disconnected');
+  for(let i=0;want&&i<10;i++){status('Connection lost, trying again...','var(--amber)');await new Promise(r=>setTimeout(r,2000));
+    if(!want)return;try{await open();return}catch(e){}}
+  if(want)status('Paradox is out of range','var(--amber)');
+}
+$('codeform').onsubmit=e=>{e.preventDefault();code=$('code').value.replace(/\D/g,'');if(code.length!==6){$('codemsg').textContent='The code has 6 digits.';return}send('code '+code)};
+
+/* messages: one JSON object per line, split over several notifications */
+function feed(b){
+  const n=new Uint8Array(buf.length+b.length);n.set(buf);n.set(b,buf.length);buf=n;
+  let i;while((i=buf.indexOf(10))>=0){const l=dec.decode(buf.slice(0,i));buf=buf.slice(i+1);try{handle(JSON.parse(l))}catch(e){console.warn('bad line',l)}}
+}
+function handle(m){
+  const now=new Date;
+  if(m.t==='hello'){trusted=true;$('pair').hidden=true;$('send').disabled=false;status('Connected','var(--glow)');send('time '+now.getHours()+' '+now.getMinutes())}
+  else if(m.t==='denied'){code='';askCode('That code is not right. Check the screen and try again.')}
+  else if(m.t==='env'){env.push({at:now,c:m.c,rh:m.rh,hpa:m.hpa});$('c').textContent=m.c.toFixed(1);$('rh').textContent=m.rh;$('hpa').textContent=m.hpa?m.hpa.toFixed(0):'--';chart()}
+  else if(m.t==='nav'){
+    if(m.m===1&&m.steps===0)track=[];
+    track.push({at:now,x:m.x,y:m.y,h:m.h,fl:m.fl,steps:m.steps,m:m.m});
+    $('steps').textContent=m.steps;$('dist').textContent=Math.round(Math.hypot(m.x,m.y));$('fl').textContent=(m.fl>0?'+':'')+m.fl;map()}
+  else if(m.t==='note'){notes.set(code+'-'+m.id,m);list()}
+  else if(m.t==='pic'){pic={...m,parts:[],got:0};$('picnote').textContent='Receiving a picture...'}
+  else if(m.t==='pc'){if(pic&&m.i===pic.parts.length){const b=Uint8Array.from(atob(m.d),c=>c.charCodeAt(0));pic.parts.push(b);pic.got+=b.length;$('picnote').textContent='Receiving a picture: '+Math.min(99,Math.floor(pic.got*100/pic.n))+'%'}}
+  else if(m.t==='pe'){const p=pic;pic=null;if(p&&p.id===m.id&&p.got===p.n)picture(p,now);else $('picnote').textContent='Part of the picture was lost. Send it again.'}
+  else if(m.t==='sos'){m.on?alarm('SOS','Paradox detected a hard fall and nobody answered. Check on its owner.'):calm();log(m.on?'SOS':'SOS cancelled')}
+  else if(m.t==='state'){
+    if(m.s==='alarm'){alarm('ALARM','Paradox was picked up in anti-theft mode without the code.');log('Anti-theft alarm')}
+    else{if($('atitle').textContent==='ALARM')calm();
+      const T={hazard:'Hazard detected',warn:'Climate warning',danger:'Climate danger',armed:'Anti-theft on'}[m.s];if(T)log(T)}}
+}
+/* the photo comes as JPEG, the shapes as numbers in photo pixels: drawn here at 3x, so they stay sharp */
+const INK=['#ff4d4d','#ffd23f','#5cf08a','#ffffff'];
+async function picture(p,at){
+  try{
+    const im=await createImageBitmap(new Blob(p.parts,{type:'image/jpeg'})),K=3,c=document.createElement('canvas');
+    c.width=p.w*K;c.height=p.h*K;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
+    g.lineCap=g.lineJoin='round';
+    for(const[k,col,...q]of p.sh){const[x0,y0,x1,y1]=q.map(v=>v*K),len=Math.hypot(x1-x0,y1-y0),s=new Path2D;
+      if(k===0)s.rect(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0));
+      else if(k===1)s.arc(x0,y0,len,0,7);
+      else if(len){const h=Math.min(17*K,len/2),ux=(x1-x0)/len*h,uy=(y1-y0)/len*h;
+        s.moveTo(x0,y0);s.lineTo(x1,y1);s.moveTo(x1-ux*.82+uy*.57,y1-uy*.82-ux*.57);s.lineTo(x1,y1);s.lineTo(x1-ux*.82-uy*.57,y1-uy*.82+ux*.57)}
+      g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=6*K;g.stroke(s);g.strokeStyle=INK[col]||INK[0];g.lineWidth=3*K;g.stroke(s)}
+    c.setAttribute('role','img');c.setAttribute('aria-label','Picture from Paradox, '+p.when);
+    const f=document.createElement('figure'),n=document.createElement('figcaption'),b=document.createElement('button');
+    b.textContent='Save picture';b.onclick=()=>c.toBlob(o=>{const a=document.createElement('a');a.href=URL.createObjectURL(o);a.download='paradox_'+at.toISOString().slice(0,19).replace(/[-:T]/g,'')+'.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},'image/jpeg',.92);
+    n.append('Taken at '+p.when,b);f.append(c,n);$('pics').prepend(f);
+    $('picnote').textContent='Pictures stay on this page until you close it. Save the ones you want to keep.';send('got '+p.id);
+  }catch(e){$('picnote').textContent='The picture could not be opened. Send it again.'}
+}
+function log(t){$('log').textContent=clock(new Date)+'  '+t}
+function alarm(t,x){$('atitle').textContent=t;$('atext').textContent=x+' '+clock(new Date);$('alert').classList.add('on');$('ack').focus();sound(true)}
+function calm(){$('alert').classList.remove('on');sound(false)}
+function sound(on){clearInterval(beep);if(!on)return;const f=()=>{navigator.vibrate&&navigator.vibrate([400,150,400]);
+  if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.4)};f();beep=setInterval(f,1200)}
+$('ack').onclick=calm;
+
+function list(){$('notes').replaceChildren(...[...notes.values()].reverse().map(n=>{const li=document.createElement('li'),t=document.createElement('time');t.textContent=n.when;
+  li.append(t,n.voice?`Voice memo, ${n.secs} s`:n.text);return li}))}
+$('noteform').onsubmit=e=>{e.preventDefault();const v=$('note').value.trim();if(!v||!trusted)return;send('note '+v);$('note').value=''};
+
+function ctx(id){const c=$(id),r=devicePixelRatio||1,w=c.clientWidth,h=+c.getAttribute('height');if(!c.dataset.h)c.dataset.h=h;const H=+c.dataset.h;c.style.height=H+'px';c.width=w*r;c.height=H*r;const g=c.getContext('2d');g.scale(r,r);return[g,w,H]}
+function chart(){
+  const[g,w,h]=ctx('chart');const d=env.slice(-900);if(d.length<2)return;
+  let lo=Math.min(...d.map(e=>e.c)),hi=Math.max(...d.map(e=>e.c));if(hi-lo<1){const m=(hi+lo)/2;lo=m-.5;hi=m+.5}
+  g.strokeStyle='#5cf08a';g.lineWidth=2;g.beginPath();d.forEach((e,i)=>{const x=44+i/(d.length-1)*(w-54),y=h-12-(e.c-lo)/(hi-lo)*(h-24);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+  g.fillStyle='#8fa0b4';g.font='12px system-ui';g.fillText(hi.toFixed(1),8,16);g.fillText(lo.toFixed(1),8,h-8)}
+function map(){
+  const[g,w,h]=ctx('map');let e=10;for(const p of track)e=Math.max(e,Math.abs(p.x),Math.abs(p.y));const s=(Math.min(w,h)/2-20)/e,X=p=>w/2+p.x*s,Y=p=>h/2-p.y*s;
+  g.lineWidth=3;g.lineCap='round';for(let i=1;i<track.length;i++){g.strokeStyle=track[i].m===2?'#ffb347':'#5cf08a';g.beginPath();g.moveTo(X(track[i-1]),Y(track[i-1]));g.lineTo(X(track[i]),Y(track[i]));g.stroke()}
+  g.strokeStyle='#5cf08a';g.beginPath();g.arc(w/2,h/2,7,0,7);g.stroke();
+  const p=track.at(-1);if(p){g.save();g.translate(X(p),Y(p));g.rotate(p.h*Math.PI/180);g.fillStyle='#4aa8ff';g.beginPath();g.moveTo(0,-11);g.lineTo(7,8);g.lineTo(-7,8);g.fill();g.restore()}
+  g.fillStyle='#8fa0b4';g.font='12px system-ui';g.fillText('N ↑',w-30,18);g.fillText(Math.round(e)+' m',8,h-8)}
+function save(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const iso=d=>d.toISOString();
+$('csv').onclick=()=>save('paradox_readings.csv','time,temp_c,humidity_pct,pressure_hpa\n'+env.map(e=>[iso(e.at),e.c,e.rh,e.hpa]).join('\n'));
+$('path').onclick=()=>save('paradox_path.csv','time,x_east_m,y_north_m,heading_deg,floors,steps\n'+track.map(e=>[iso(e.at),e.x,e.y,e.h,e.fl,e.steps]).join('\n'));
+$('jr').onclick=()=>save('paradox_journal.txt',[...notes.values()].map(n=>n.when+'  '+(n.voice?`[voice memo ${n.secs} s]`:n.text)).join('\n'));
+addEventListener('resize',()=>{chart();map()});map();
+</script>
+</body>
+</html>
