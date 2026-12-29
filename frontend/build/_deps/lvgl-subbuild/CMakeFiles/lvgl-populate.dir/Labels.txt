@@ -1,0 +1,14 @@
+# Target labels
+ lvgl-populate
+# Source files and their labels
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-subbuild/CMakeFiles/lvgl-populate
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-subbuild/CMakeFiles/lvgl-populate.rule
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-subbuild/CMakeFiles/lvgl-populate-complete.rule
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-subbuild/lvgl-populate-prefix/src/lvgl-populate-stamp/lvgl-populate-build.rule
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-subbuild/lvgl-populate-prefix/src/lvgl-populate-stamp/lvgl-populate-configure.rule
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-subbuild/lvgl-populate-prefix/src/lvgl-populate-stamp/lvgl-populate-download.rule
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-subbuild/lvgl-populate-prefix/src/lvgl-populate-stamp/lvgl-populate-install.rule
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-subbuild/lvgl-populate-prefix/src/lvgl-populate-stamp/lvgl-populate-mkdir.rule
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-subbuild/lvgl-populate-prefix/src/lvgl-populate-stamp/lvgl-populate-patch.rule
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-subbuild/lvgl-populate-prefix/src/lvgl-populate-stamp/lvgl-populate-test.rule
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-subbuild/lvgl-populate-prefix/src/lvgl-populate-stamp/lvgl-populate-update.rule

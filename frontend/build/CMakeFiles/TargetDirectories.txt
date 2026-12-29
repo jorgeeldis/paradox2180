@@ -1,0 +1,16 @@
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/CMakeFiles/paradox_sim.dir
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/CMakeFiles/paradox_screens.dir
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/CMakeFiles/edit_cache.dir
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/CMakeFiles/rebuild_cache.dir
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/CMakeFiles/list_install_components.dir
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/CMakeFiles/install.dir
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/CMakeFiles/install/local.dir
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/CMakeFiles/install/strip.dir
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-build/CMakeFiles/lvgl.dir
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-build/CMakeFiles/lvgl_thorvg.dir
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-build/CMakeFiles/edit_cache.dir
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-build/CMakeFiles/rebuild_cache.dir
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-build/CMakeFiles/list_install_components.dir
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-build/CMakeFiles/install.dir
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-build/CMakeFiles/install/local.dir
+C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-build/CMakeFiles/install/strip.dir

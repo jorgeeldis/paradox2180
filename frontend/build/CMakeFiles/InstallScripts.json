@@ -1,0 +1,8 @@
+{
+	"InstallScripts" : 
+	[
+		"C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/cmake_install.cmake",
+		"C:/MyStuff/Work/MetroMPLS/Coding/paradox2180/frontend/build/_deps/lvgl-build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
